@@ -1,3 +1,5 @@
+import {apiService} from "../index.mjs";
+
 /**
  * Create a bloom component
  * @param {string} template - The ID of the template to clone
@@ -7,7 +9,9 @@
  * {"id": Number,
  * "sender": username,
  * "content": "string from textarea",
- * "sent_timestamp": "datetime as ISO 8601 formatted string"}
+ * "sent_timestamp": "datetime as ISO 8601 formatted string",
+ * "rebloomed_by": username or null,
+ * "original_sender": username or null}
 
  */
 const createBloom = (template, bloom) => {
@@ -20,6 +24,9 @@ const createBloom = (template, bloom) => {
   const bloomTime = bloomFrag.querySelector("[data-time]");
   const bloomTimeLink = bloomFrag.querySelector("a:has(> [data-time])");
   const bloomContent = bloomFrag.querySelector("[data-content]");
+  const rebloomedContainer = bloomFrag.querySelector("[data-rebloomed]");
+  const rebloomedByLink = bloomFrag.querySelector("[data-rebloomed-by]");
+  const rebloomButton = bloomFrag.querySelector("[data-action='rebloom']");
 
   bloomArticle.setAttribute("data-bloom-id", bloom.id);
   bloomUsername.setAttribute("href", `/profile/${bloom.sender}`);
@@ -30,6 +37,14 @@ const createBloom = (template, bloom) => {
     ...bloomParser.parseFromString(_formatHashtags(bloom.content), "text/html")
       .body.childNodes
   );
+
+  if (bloom.rebloomed_by) {
+    rebloomedContainer.hidden = false;
+    rebloomedByLink.textContent = bloom.rebloomed_by;
+    rebloomedByLink.setAttribute("href", `/profile/${bloom.rebloomed_by}`);
+  }
+
+  rebloomButton.addEventListener("click", () => handleRebloom(bloom.id));
 
   return bloomFrag;
 };
@@ -82,6 +97,10 @@ function _formatTimestamp(timestamp) {
     console.error("Failed to format timestamp:", error);
     return "";
   }
+}
+
+async function handleRebloom(bloomId) {
+  await apiService.rebloom(bloomId);
 }
 
 export {createBloom};
