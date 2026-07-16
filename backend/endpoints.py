@@ -167,6 +167,23 @@ def send_bloom():
     )
 
 
+@jwt_required()
+def do_rebloom():
+    type_check_error = verify_request_fields({"bloom_id": int})
+    if type_check_error is not None:
+        return type_check_error
+
+    user = get_current_user()
+    result = blooms.rebloom(sender=user, original_bloom_id=request.json["bloom_id"])
+
+    if result is None:
+        return make_response(
+            ({"success": False, "message": "Bloom not found"}, 404)
+        )
+
+    return jsonify({"success": True})
+
+
 def get_bloom(id_str):
     try:
         id_int = int(id_str)
